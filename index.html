@@ -1,0 +1,491 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, user-scalable=no">
+  <title>Bongoboltu morenai</title>
+    <meta name="description" content="Bongoboltu morenai">
+    <meta property="og:title" content="Bongoboltu morenai">
+    <meta property="og:description" content="Bongoboltu morenai">
+    <meta property="og:image" content="https://samiulsamir.github.io/boltu/preview.jpg">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://samiulsamir.github.io/boltu/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Bongoboltu morenai">
+    <meta name="twitter:description" content="Bongoboltu morenai">
+    <meta name="twitter:image" content="https://samiulsamir.github.io/boltu/preview.jpg">
+  <style>
+    *{touch-action: manipulation;}
+    body {
+      margin: 0;
+      overflow: hidden;
+      background:linear-gradient(rgb(255, 255, 255), rgb(0, 0, 0));
+      
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    #gameOverScreen {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      font-size: 48px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .invert-text {
+  padding: 20px;
+  transition: color 0.3s ease;
+}   /* The main overlay container */
+        .music-overlay {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            background: rgba(20, 20, 20, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 10px 25px 10px 10px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: #fff;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+            z-index: 9999;
+        }
+
+        .music-overlay:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Disk Container and Vinyl effect */
+        .disk-container {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .disk {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            /* Tries to load music.png, falls back to a sleek dark gradient */
+            background: url('logo.jpg') center/cover, radial-gradient(circle, #222 30%, #111 70%);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(255, 255, 255, 0.1);
+            position: relative;
+            /* Animation starts paused */
+            animation: spin 7s linear infinite;
+            animation-play-state: paused;
+        }
+
+
+        /* Play state class */
+        .disk.playing {
+            animation-play-state: running;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(20deg); }
+            50% { transform: rotate(0deg); }
+            75% { transform: rotate(-20deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* Typography */
+        .info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .artist-name {
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+            margin: 0;
+            text-transform: lowercase; /* Matches "elegant artist" style */
+        }
+
+        .status {
+            font-size: 12px;
+            color: #888;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 0.3s ease;
+        }
+
+        .music-overlay:hover .status {
+            color: #bbb;
+        }
+
+        /* Equalizer dots animation */
+        .eq {
+            display: flex;
+            gap: 2px;
+            height: 8px;
+            align-items: flex-end;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .eq.active {
+            opacity: 1;
+        }
+
+        .eq span {
+            width: 3px;
+            background-color: #1db954; /* Spotify green accent */
+            border-radius: 2px;
+            animation: bounce 0.5s ease infinite alternate;
+        }
+
+        .eq span:nth-child(2) { animation-delay: 0.2s; }
+        .eq span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0% { height: 2px; }
+            100% { height: 10px; }
+        }
+  </style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="score" style="position: fixed;top: 0;left: 0;font-size: 70px;z-index: 11;color: rgb(46, 46, 46);">0</div>
+
+<div id="gameOverScreen" onclick="restartGame()" >
+  <div id="scoreall" style="color: white;">0</div>
+ 
+</div>
+
+
+    <div class="music-overlay" id="musicWidget">
+        <div class="disk-container">
+            <div class="disk" id="diskImage"></div>
+        </div>
+        <div class="info">
+            <span class="artist-name">Jodi raat pohale</span>
+            <div class="status">
+                <span id="statusText">Cristiano Ronaldo</span>
+                <div class="eq" id="equalizer">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Audio Element -->
+    <audio id="myAudio" src="music.mp3" loop></audio>
+<script>
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  let score = 0;
+  let scoredPipes = new Set();
+  
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  canvas.width = width;
+  canvas.height = height;
+
+  const isPhone = height > width;
+
+  const gravity = isPhone ? 0.8 : 0.8;
+  const jumpStrength = isPhone ? -10 : -10;
+  const birdSize = isPhone ? 130 : 130;
+  const pipeWidth = isPhone ? 140 : 140;
+  const gapHeight = isPhone ? 350 : 350;
+  
+  const pipeSpeed = isPhone ? 2 : 3;
+  const pipeSpacing = isPhone ? 400 : 300;
+  const pillarLifetime = isPhone ? 5000 : 10000;
+
+  const birdFrames = ["bird1.png", "bird2.png", "bird3.png"];
+
+  const birdImages = [];
+  let birdFrameIndex = 0;
+  let birdFrameDir = 1;
+  let birdAnimCounter = 0;
+
+  let bird = {
+    x: isPhone ? width/9 : width/3 ,
+    y: height / 2,
+    width: birdSize,
+    height: birdSize,
+    velocity: 0,
+  };
+
+  let pipes = [];
+  let gameRunning = false;
+  let gameStarted = false;
+
+  const gameOverScreen = document.getElementById("gameOverScreen");
+  const scoreDisplay = document.getElementById("score");
+  const scoreDisplayall = document.getElementById("scoreall");
+
+  // Idle float animation vars
+  let idleAngle = 0;
+  const idleAmplitude = 20;
+  const idleSpeed = 0.04;
+
+  const offCanvas = document.createElement("canvas");
+  offCanvas.width = birdSize;
+  offCanvas.height = birdSize;
+  const offCtx = offCanvas.getContext("2d");
+
+  let loaded = 0;
+  birdFrames.forEach(src => {
+    const img = new Image();
+    img.src = src;
+    img.onload = () => {
+      loaded++;
+      if (loaded === birdFrames.length) animate = requestAnimationFrame(gameLoop);
+    };
+    birdImages.push(img);
+  });
+
+  function startGame() {
+    gameStarted = true;
+    bird.velocity = jumpStrength;
+    createPillar();
+  }
+
+  function resetGame() {
+    gameOverScreen.style.display = "none";
+    score = 0;
+    updateScore();
+    scoredPipes.clear();
+    bird.y = height / 2;
+    bird.velocity = 0;
+    pipes = [];
+    gameRunning = true;
+    gameStarted = false;
+  }
+
+  function updateScore() {
+    if(!localStorage.highestscoreflap){localStorage.highestscoreflap = 0;}
+    if(localStorage.highestscoreflap < score){localStorage.highestscoreflap = score;}
+    scoreDisplay.textContent = score;
+    scoreDisplayall.innerHTML = "Score : "+ score + "<br> Highest : " + localStorage.highestscoreflap;
+  }
+
+  function generatePipe(x) {
+    let maxTop = isPhone
+      ? height - gapHeight - height * 0.35
+      : height - gapHeight - 100;
+    const gapTop = Math.floor(Math.random() * maxTop) + 50;
+    return {
+      x: x,
+      width: pipeWidth,
+      top: gapTop,
+      bottom: gapTop + gapHeight,
+      creationTime: Date.now(),
+      scored: false
+    };
+  }
+
+  function createPillar() {
+    const pipe = generatePipe(width);
+    pipes.push(pipe);
+
+    setTimeout(() => {
+      pipes = pipes.filter(p => p !== pipe);
+      scoredPipes.delete(pipe);
+    }, pillarLifetime);
+  }
+
+  function drawPipe(pipe) {
+    ctx.fillStyle = "black";
+    ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+    ctx.fillRect(pipe.x, pipe.bottom, pipe.width, height - pipe.bottom);
+  }
+
+  function drawBird() {
+    const currentFrame = birdImages[birdFrameIndex];
+    ctx.drawImage(currentFrame, bird.x, bird.y, bird.width, bird.height);
+
+    birdAnimCounter++;
+    if (birdAnimCounter % (isPhone ? 6 : 3) === 0) {
+      birdFrameIndex += birdFrameDir;
+      if (birdFrameIndex === birdImages.length - 1 || birdFrameIndex === 0) {
+        birdFrameDir *= -1;
+      }
+    }
+  }
+
+  function pixelPerfectCollision(birdImg, pipe) {
+
+      offCtx.clearRect(0, 0, bird.width, bird.height);
+      offCtx.drawImage(birdImg, 0, 0, bird.width, bird.height);
+      const data = offCtx.getImageData(0, 0, bird.width, bird.height).data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const alpha = data[i + 3];
+        if (alpha > 0) {
+          const x = (i / 4) % bird.width;
+          const y = Math.floor(i / 4 / bird.width);
+          const px = bird.x + x;
+          const py = bird.y + y;
+
+          if (
+            (px > pipe.x && px < pipe.x + pipe.width &&
+            (py < pipe.top || py > pipe.bottom)) ||
+            py > height
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+  }
+
+  let lastFrameTime = performance.now();
+
+  function gameLoop(now = performance.now()) {
+    if (!gameRunning && !gameStarted) return;
+
+    const delta = now - lastFrameTime;
+    lastFrameTime = now;
+
+    ctx.clearRect(0, 0, width, height);
+
+    if (!gameStarted) {
+      idleAngle += idleSpeed;
+      bird.y = height / 2 + Math.sin(idleAngle) * idleAmplitude;
+    } else {
+      bird.velocity += isPhone ? gravity * (delta / 16.67) : gravity;
+      bird.y += bird.velocity;
+
+      for (let pipe of pipes) {
+        pipe.x -= pipeSpeed;
+        drawPipe(pipe);
+
+        if (!pipe.scored && bird.x > pipe.x + pipe.width) {
+          score++;
+          pipe.scored = true;
+          updateScore();
+        }
+
+        if (pixelPerfectCollision(birdImages[birdFrameIndex], pipe)) {
+          endGame();
+        }
+      }
+
+      if (pipes.length === 0 || pipes[pipes.length - 1].x <= width - pipeSpacing) {
+        createPillar();
+      }
+    }
+
+    drawBird();
+    animate = requestAnimationFrame(gameLoop);
+  }
+var vaarr = 0;
+  function endGame() {
+    vaarr = 2;
+    cancelAnimationFrame(animate);
+    gameRunning = false;
+    gameStarted = false;
+    gameOverScreen.style.display = "flex";
+  }
+
+  function restartGame() {
+    resetGame();
+    animate = requestAnimationFrame(gameLoop);
+  }
+
+  function flap() {
+    if (!gameStarted) {
+      startGame();
+    }
+    bird.velocity = jumpStrength;
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space" || e.code === "ArrowUp") {
+    if(!gameRunning){vaarr --; if(vaarr <= 0){restartGame();}};
+      flap();
+    }
+  });
+
+  canvas.addEventListener("mousedown", flap);
+  canvas.addEventListener("touchstart", e => {
+    e.preventDefault();
+    flap();
+  });
+
+  window.addEventListener("resize", () => {
+    window.location.reload();
+  });
+resetGame();
+</script>
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const audio = document.getElementById('myAudio');
+            const widget = document.getElementById('musicWidget');
+            const disk = document.getElementById('diskImage');
+            const statusText = document.getElementById('statusText');
+            const equalizer = document.getElementById('equalizer');
+
+            let isPlaying = false;
+
+            // Function to handle UI updates based on audio state
+            const updateUI = (playing, message) => {
+                if (playing) {
+                    disk.classList.add('playing');
+                    equalizer.classList.add('active');
+                    statusText.textContent = message || 'Cristiano Ronaldo';
+                } else {
+                    disk.classList.remove('playing');
+                    equalizer.classList.remove('active');
+                    statusText.textContent = message || 'Cristiano Ronaldo';
+                }
+            };
+
+            // Brute-force autoplay every millisecond
+            let playInterval = setInterval(async () => {
+                if (isPlaying) {
+                    clearInterval(playInterval);
+                    return;
+                }
+                try {
+                    await audio.play();
+                    isPlaying = true;
+                    updateUI(true);
+                    clearInterval(playInterval); // Stop hammering once successful
+                } catch (error) {
+                    // Silently fail to avoid completely flooding the console
+                }
+            }, 1);
+
+            // Toggle play/pause on widget click
+            widget.addEventListener('click', (e) => {
+                e.stopPropagation(); 
+                if (isPlaying) {
+                    audio.pause();
+                    isPlaying = false;
+                    updateUI(false, 'Paused');
+                } else {
+                    audio.play().then(() => {
+                        isPlaying = true;
+                        updateUI(true);
+                    }).catch(() => {});
+                }
+            });
+        });
+    </script>
+</body>
+</html>
